@@ -1,0 +1,286 @@
+import model.*;
+import ui.JourneyPlannerGUI;
+
+public class Main {
+
+    public static void main(String[] args) {
+
+        Graph graph = new Graph();
+
+        graph.addStation("Piccadilly");
+        graph.addStation("Victoria");
+        graph.addStation("Deansgate");
+        graph.addStation("Salford");
+        graph.addStation("MediaCity");
+        graph.addStation("Eccles");
+
+        graph.addConnection("Piccadilly", "Victoria", 5, "Blue Line");
+
+        graph.addConnection("Victoria", "Deansgate", 4, "Blue Line");
+
+        graph.addConnection("Deansgate", "Salford", 6, "Green Line");
+
+        graph.addConnection("Salford", "MediaCity", 3, "Green Line");
+
+        graph.addConnection("MediaCity", "Eccles", 4, "Airport Line");
+
+        new JourneyPlannerGUI(graph);
+    }
+}package algorithms;
+package model;
+
+public class Edge {
+
+    private Station destination;
+    private int travelTime;
+    private String lineName;
+
+    public Edge(Station destination, int travelTime, String lineName) {
+        this.destination = destination;
+        this.travelTime = travelTime;
+        this.lineName = lineName;
+    }
+
+    public Station getDestination() {
+        return destination;
+    }
+
+    public int getTravelTime() {
+        return travelTime;
+    }
+
+    public String getLpackage ui;
+
+import algorithms.Dijkstra;
+import java.awt.*;
+import javax.swing.*;
+import model.Graph;
+
+public class JourneyPlannerGUI extends JFrame {
+
+    private JComboBox<String> startBox;
+    private JComboBox<String> destinationBox;
+    private JTextArea outputArea;
+
+    private Graph graph;
+
+    public JourneyPlannerGUI(Graph graph) {
+
+        this.graph = graph;
+
+        setTitle("Manchester Metrolink Journey Planner");
+        setSize(500, 400);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLayout(new BorderLayout());
+
+        JPanel topPanel = new JPanel();
+
+        topPanel.setLayout(new GridLayout(3, 2, 10, 10));
+
+        startBox = new JComboBox<>();
+        destinationBox = new JComboBox<>();
+
+        for (String station : graph.getStations().keySet()) {
+
+            startBox.addItem(station);
+            destinationBox.addItem(station);
+        }
+
+        JButton routeButton = new JButton("Find Route");
+
+        topPanel.add(new JLabel("Start Station:"));
+        topPanel.add(startBox);
+
+        topPanel.add(new JLabel("Destination Station:"));
+        topPanel.add(destinationBox);
+
+        topPanel.add(routeButton);
+
+        add(topPanel, BorderLayout.NORTH);
+
+        outputArea = new JTextArea();
+
+        outputArea.setEditable(false);
+
+        JScrollPane scrollPane =
+                new JScrollPane(outputArea);
+
+        add(scrollPane, BorderLayout.CENTER);
+
+        routeButton.addActionListener(e -> findRoute());
+
+        setVisible(true);
+    }
+
+    private void findRoute() {
+
+        String start =
+                (String) startBox.getSelectedItem();
+
+        String destination =
+                (String) destinationBox.getSelectedItem();
+
+        String result =
+                Dijkstra.getShortestPath(
+                        graph,
+                        start,
+                        destination);
+
+        outputArea.setText(result);
+    }
+}ineName() {
+        return lineName;
+    }
+}
+
+package model;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public class Graph {
+
+    private Map<String, Station> stations;
+
+    public Graph() {
+        stations = new HashMap<>();
+    }
+
+    public void addStation(String name) {
+        stations.putIfAbsent(name, new Station(name));
+    }
+
+    public void addConnection(
+        String from,
+        String to,
+        int time,
+        String lineName) {
+
+    Station source = stations.get(from);
+    Station destination = stations.get(to);
+
+    source.addConnection(
+            new Edge(destination, time, lineName));
+
+    destination.addConnection(
+            new Edge(source, time, lineName));
+}
+
+    public Map<String, Station> getStations() {
+        return stations;
+    }
+}
+package model;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class Station {
+
+    private String name;
+    private List<Edge> connections;
+    
+    public Station(String name) {
+        this.name = name;
+        this.connections = new ArrayList<>();
+    }
+    public String getName() {
+        return name;
+    }
+    public List<Edge> getConnections() {
+        return connections;
+    }
+
+    public void addConnection(Edge edge) {
+        connections.add(edge);
+    }
+}
+
+
+import model.*;
+
+import java.util.*;
+
+public class Dijkstra {
+
+    public static String getShortestPath(
+            Graph graph,
+            String startName,
+            String destinationName) {
+
+        Map<String, Integer> distances = new HashMap<>();
+        Map<String, String> previous = new HashMap<>();
+
+        for (String station : graph.getStations().keySet()) {
+            distances.put(station, Integer.MAX_VALUE);
+        }
+
+        distances.put(startName, 0);
+
+        PriorityQueue<String> queue =
+                new PriorityQueue<>(
+                        Comparator.comparingInt(distances::get));
+
+        queue.add(startName);
+
+        while (!queue.isEmpty()) {
+
+            String current = queue.poll();
+
+            Station currentStation =
+                    graph.getStations().get(current);
+
+            for (Edge edge : currentStation.getConnections()) {
+
+                String neighbor =
+                        edge.getDestination().getName();
+
+                int newDistance =
+                        distances.get(current)
+                                + edge.getTravelTime();
+
+                if (newDistance < distances.get(neighbor)) {
+
+                    distances.put(neighbor, newDistance);
+
+                    previous.put(neighbor, current);
+
+                    queue.add(neighbor);
+                }
+            }
+        }
+
+        List<String> path = new ArrayList<>();
+
+        String current = destinationName;
+
+        while (current != null) {
+
+            path.add(current);
+
+            current = previous.get(current);
+        }
+
+        Collections.reverse(path);
+
+        StringBuilder result = new StringBuilder();
+
+        result.append("Shortest Route:\n\n");
+
+        for (int i = 0; i < path.size(); i++) {
+
+            result.append(path.get(i));
+
+            if (i < path.size() - 1) {
+
+                result.append(" -> ");
+            }
+        }
+
+        result.append("\n\nTotal Time: ")
+                .append(distances.get(destinationName))
+                .append(" mins");
+
+        return result.toString();
+    }
+}
